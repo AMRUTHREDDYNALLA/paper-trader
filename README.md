@@ -23,14 +23,14 @@ This first version is an adaptive, transparent rule-based strategy, **not a trai
    `python app.py`
 5. Open `http://127.0.0.1:5000`.
 
-The worker runs every five minutes while the process is alive. Keep the process running for continuous observation. Press Ctrl+C to stop.
+The worker runs once per day by default because this version uses daily candles, not intraday live quotes. Set `POLL_SECONDS` to change the cadence. Keep the process running for continuous observation. Press Ctrl+C to stop.
 
 ## Deploy to Render
 1. Push this repository to GitHub.
 2. In Render, choose **New → Blueprint**, connect this repository and apply the `render.yaml` blueprint.
 3. For a continuous 28-day experiment, configure a persistent PostgreSQL database and set its connection string as `DATABASE_URL`. The app supports PostgreSQL. Local SQLite is suitable for a quick local test but is not durable on a free Render web service because its filesystem is ephemeral.
-4. Important: Render's free web services can spin down when idle. When spun down, the in-process worker stops collecting observations. A continuously running 28-day experiment therefore needs a host/worker that stays awake or an external scheduled worker. Do not count sleeping time as observed market data. Check Render's current free-tier limits before relying on it.
-5. Confirm the dashboard shows fresh cycles and quote counts before starting the experiment clock.
+4. Set the generated `APP_PASSWORD` value in Render's Environment page aside. When you open the site, the browser will ask for a username and password; enter any username and that generated password. Do not share it. The dashboard and API are protected by HTTP Basic Auth.\n5. Important: Render's free web services can spin down when idle. When spun down, the in-process worker stops collecting observations. A continuously running 28-day experiment therefore needs a host/worker that stays awake or an external scheduled worker. Do not count sleeping time as observed market data. Check Render's current free-tier limits before relying on it.
+6. Confirm the dashboard shows fresh cycles and quote counts before starting the experiment clock.
 
 ## Data and limitations
 - Market data comes from Yahoo Finance via the community `yfinance` package. It is unofficial, may be delayed, rate-limited, missing or unavailable, and is not an exchange-authorized real-time NSE/BSE feed.
