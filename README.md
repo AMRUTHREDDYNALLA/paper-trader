@@ -1,50 +1,38 @@
-# Private NSE + BSE Paper Trader — GitHub Actions edition
+# NSE + BSE Paper Trader — GitHub Actions
 
-A single-user simulated trading experiment that runs short Python jobs on GitHub-hosted runners. It does not need your PC to stay on and does not connect to a broker.
+A private-use, simulated trading experiment executed by short jobs on GitHub-hosted runners. It does not need your PC to stay on and has no broker connection.
 
-## How GitHub runs it
+## Experiment settings
 
-- `.github/workflows/paper-trader.yml` runs on weekdays after the Indian market close (scheduled for 18:15 IST) and can also be started manually.
-- `runner.py` runs one analysis cycle and exits. GitHub Actions supplies the temporary Python runtime.
-- The SQLite experiment database, `papertrader.db`, is committed back to this repository after each successful run so the next job can continue from the previous state.
-- The first successful cycle that receives usable market quotes starts the 28-day observation clock.
-- During observation, the engine records hypothetical shadow trades only. Simulated portfolio orders remain locked until the observation period ends and the measured performance gate is positive.
-- After the observation phase, it can create simulated BUY/SELL orders. No real orders are possible.
-
-## Setup
-
-1. Open this repository's **Actions** tab.
-2. If GitHub asks, enable Actions for this repository.
-3. Open **Paper trader market cycle** and choose **Run workflow** to test the first cycle.
-4. Open the run and inspect its logs. Confirm it reports a successful cycle and a non-zero usable quote count.
-5. Check that `papertrader.db` appears in the repository and the workflow commits updated state. Scheduled weekday runs then continue automatically.
-
-If the quote count is zero, the observation clock does not start. Check the workflow logs and try a later run; Yahoo Finance data is unofficial and can fail or be rate-limited.
-
-## Configuration
-
-- Virtual capital: ₹10,00,000
-- Markets: NSE and BSE starter watchlist
-- Observation: 28 calendar days from the first successful data cycle
-- Schedule: weekdays after market close
+- Virtual starting capital: ₹3,00,000
+- Watchlist: selected NSE and BSE listings
+- Observation phase: 28 calendar days from the first successful data cycle
+- Scheduled sampling: every 5 minutes during regular Indian market hours, Monday–Friday
+- Price source: Yahoo Finance one-minute intraday candles where available; daily candles are used for trend indicators
 - Maximum simulated positions: 5
-- No real broker connection, API keys, or live-order capability
+- All orders are simulated. No real-money trading is possible.
 
-Edit the environment values in `.github/workflows/paper-trader.yml` to change the configuration.
+## Start / monitor
 
-## Important limitations
+1. Open the repository's **Actions** tab.
+2. Enable Actions if GitHub asks.
+3. Select **Paper trader market cycle** and click **Run workflow** for an initial test during market hours.
+4. Inspect logs for the number of symbols with usable quotes.
+5. The scheduled workflow will run on weekdays from the next eligible market session. GitHub may delay scheduled jobs.
 
-- **Not a continuously running server:** GitHub Actions starts a temporary runner for each scheduled job, runs one cycle, saves the database, and shuts down. Scheduled starts can be delayed.
-- **Not an intraday/live trading engine:** It uses daily historical candles via the community `yfinance` package. Quotes may be delayed, missing, inaccurate, rate-limited or unavailable, and are not an exchange-authorized real-time NSE/BSE feed.
-- **Not trained AI:** The starter strategy is transparent trend/momentum rules, not a trained AI/ML model. It tests hypothetical outcomes and does not guarantee returns.
-- **Public database:** The repository is currently public, so `papertrader.db` and its simulated trade history will also be public. Do not store personal information, passwords, broker credentials or API secrets in it. Make the repository private if you do not want the experiment history public.
-- GitHub Actions is suitable for a once-per-day educational experiment, not a production trading system or 24/7 process.
+The runner skips cycles outside 09:15–15:30 India time. The 28-day observation clock starts only after the first successful cycle with usable quotes. During observation it records hypothetical shadow trades only. After 28 days, simulated portfolio orders remain conditional on the strategy's performance gate.
 
-## Local test (optional)
+## Data-feed and runtime limitations
+
+- This is **near-live sampling, not a guaranteed real-time exchange feed**. Yahoo Finance is an unofficial source; one-minute candles can be delayed, missing, throttled, or unavailable for individual NSE/BSE symbols.
+- GitHub Actions is not a 24/7 server. Each run starts a temporary runner, executes one cycle, saves state, and shuts down. Five-minute schedules can be delayed or skipped; they are not suitable for precise execution.
+- The strategy is transparent trend/momentum rules, not a trained AI model or a prediction system.
+- State is saved in `papertrader.db` committed to this repository. If the repository is public, the database and trading history are public too. Make the repository private if you want the experiment history private. Never commit personal information, passwords, or broker credentials.
+- The workflow saves state in Git. Do not run overlapping copies of the experiment.
+
+## Local one-cycle test
 
 ```bash
 pip install -r requirements.txt
 python runner.py
 ```
-
-The runner performs one cycle and exits. The Flask dashboard is not hosted by GitHub Actions; use the Actions run logs to monitor jobs.
