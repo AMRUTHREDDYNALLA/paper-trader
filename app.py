@@ -176,8 +176,7 @@ def process_cycle():
     try:
         now = now_utc()
         with Session() as db:
-            if get_setting(db, "observation_started") is None:
-                put_setting(db, "observation_started", now.isoformat())
+            if get_setting(db, "starting_cash") is None:
                 put_setting(db, "starting_cash", STARTING_CASH)
                 db.commit()
             snaps = []
@@ -188,6 +187,14 @@ def process_cycle():
                 snaps.append(snap)
                 db.add(Quote(symbol=symbol,exchange=exchange,price=snap["price"],captured_at=now))
                 update_shadow(db, snap, now)
+            if not snaps:
+                put_setting(db,"last_cycle",now.isoformat())
+                put_setting(db,"last_quotes",0)
+                db.commit()
+                log.warning("No market data received; observation clock has not started or advanced.")
+                return
+            if get_setting(db, "observation_started") is None:
+                put_setting(db, "observation_started", now.isoformat())
             started = datetime.fromisoformat(get_setting(db,"observation_started")).astimezone(timezone.utc)
             observation_complete = now >= started + timedelta(days=OBSERVATION_DAYS)
             put_setting(db,"last_cycle",now.isoformat())
