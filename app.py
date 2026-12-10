@@ -117,13 +117,24 @@ def put_setting(db, key, value):
 
 def market_snapshot(symbol):
     try:
-        hist = yf.Ticker(symbol).history(period="3mo", interval="1d", auto_adjust=True)
+        ticker = yf.Ticker(symbol)
+        # Indicators use daily candles; the tradable paper quote prefers the
+        # latest available one-minute intraday candle from Yahoo Finance.
+        hist = ticker.history(period="3mo", interval="1d", auto_adjust=True)
         if hist is None or len(hist) < 25:
             return None
         close = hist["Close"].dropna()
         if len(close) < 25:
             return None
         price = float(close.iloc[-1])
+        try:
+            intraday = ticker.history(period="1d", interval="1m", auto_adjust=True, prepost=False)
+            if intraday is not None and not intraday.empty:
+                live_close = intraday["Close"].dropna()
+                if not live_close.empty:
+                    price = float(live_close.iloc[-1])
+        except Exception as feed_exc:
+            log.warning("Intraday feed unavailable for %s; using last daily close: %s", symbol, feed_exc)
         sma20 = float(close.tail(20).mean())
         sma50 = float(close.tail(50).mean()) if len(close) >= 50 else float(close.mean())
         ret5 = float(price / close.iloc[-6] - 1) if len(close) >= 6 else 0
