@@ -3,8 +3,10 @@ name: Paper trader market cycle
 on:
   workflow_dispatch:
   schedule:
-    # Weekdays after the Indian market close (18:15 IST).
-    - cron: "45 12 * * 1-5"
+    # Every 5 minutes during the Indian market session, Monday to Friday.
+    # Runner checks exact NSE/BSE hours (09:15–15:30 Asia/Kolkata).
+    - cron: "*/5 3-9 * * 1-5"
+    - cron: "0 10 * * 1-5"
 
 permissions:
   contents: write
@@ -16,13 +18,13 @@ concurrency:
 jobs:
   market-cycle:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       RUN_WORKER: "false"
       DATABASE_URL: sqlite:///papertrader.db
-      STARTING_CASH: "1000000"
+      STARTING_CASH: "300000"
       OBSERVATION_DAYS: "28"
-      POLL_SECONDS: "86400"
+      POLL_SECONDS: "300"
       MAX_POSITIONS: "5"
       RISK_PER_TRADE: "0.01"
     steps:
