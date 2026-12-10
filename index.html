@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1020"><title>PaperTrade — Indian Market Simulator</title>
+<style>
+:root{color-scheme:dark;--bg:#080d19;--panel:#111a2b;--panel2:#0d1525;--line:#24324a;--muted:#8ea0ba;--text:#edf3ff;--blue:#70a5ff;--green:#35d39a;--red:#ff7185}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% -20%,#17294a 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:9px;padding:10px 14px;background:var(--blue);color:#07101f;font-weight:750}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#1b2940;color:var(--text);border:1px solid var(--line)}.danger{background:#3b1c2a;color:#ff9eac;border:1px solid #713144}
+header{position:sticky;top:0;z-index:4;background:#080d19eF;backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:15px max(18px,calc((100vw - 1200px)/2));display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{font-size:19px;font-weight:850;letter-spacing:-.6px}.brand span{color:var(--green)}.sub{color:var(--muted);font-size:12px}
+.wrap{max-width:1200px;margin:auto;padding:22px 18px 60px}.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}.feed{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:#e4ad50;display:inline-block}.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.card{background:linear-gradient(145deg,var(--panel),#0e1727);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}.metric-label{font-size:12px;color:var(--muted)}.metric{font-size:25px;font-weight:800;letter-spacing:-.7px;margin-top:5px;overflow-wrap:anywhere}.positive{color:var(--green)}.negative{color:var(--red)}
+.columns{display:grid;grid-template-columns:1.2fr .8fr;gap:14px;margin-top:14px}.card h2{font-size:15px;margin:0 0 14px}.row{display:flex;align-items:center;gap:9px}.between{justify-content:space-between}.field{display:flex;flex-direction:column;gap:6px;margin-bottom:11px;min-width:0}.field label{font-size:12px;color:var(--muted)}input,select{width:100%;min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 11px;outline:none}input:focus,select:focus{border-color:var(--blue)}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.muted{color:var(--muted)}.small{font-size:12px}.notice{border:1px solid #705a2a;background:#2a2315;color:#f4d79a;border-radius:10px;padding:11px 13px;font-size:12px;margin:14px 0}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);font-size:12px}th{color:var(--muted);font-weight:650}td strong{font-size:13px}.pill{font-size:10px;padding:4px 7px;border-radius:99px;background:#1b2940;color:#a9c4f5}.actions{display:flex;gap:7px}.actions button{padding:6px 9px;font-size:11px}.tabs{display:flex;gap:6px;flex-wrap:wrap}.tab{background:transparent;color:var(--muted);border:1px solid var(--line);padding:7px 10px}.tab.active{background:#1b2940;color:var(--text);border-color:#48618a}.empty{text-align:center;padding:24px;color:var(--muted)}footer{margin-top:24px;color:var(--muted);font-size:11px;text-align:center}.hidden{display:none!important}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.columns{grid-template-columns:1fr}}
+@media(max-width:480px){header{padding:12px 14px}.wrap{padding:16px 12px 40px}.grid{gap:8px}.card{padding:12px}.metric{font-size:21px}.formgrid{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header><div><div class="brand">Paper<span>Trade</span></div><div class="sub">Indian equities · virtual money only</div></div><div class="row"><span class="pill">PUBLIC DEMO</span><span id="clock" class="small muted"></span></div></header>
+<main class="wrap">
+<div class="topline"><div><div class="sub">YOUR SIMULATED PORTFOLIO</div><div style="font-size:22px;font-weight:800">Trading dashboard</div></div><div class="feed"><i id="feedDot" class="dot"></i><span id="feedStatus">Connecting to quote source…</span><button class="secondary" id="refreshBtn">Refresh</button></div></div>
+<div class="notice"><b>Data & account notice:</b> This initial public demo stores portfolios only in this browser. Quotes are best-effort third-party data and may be delayed or unavailable. It is not an exchange-authorized live feed, and it does not support real orders or deposits.</div>
+<section class="grid">
+<div class="card"><div class="metric-label">Portfolio value</div><div class="metric" id="portfolioValue">₹10,00,000</div><div class="small muted">Cash + market value</div></div>
+<div class="card"><div class="metric-label">Available cash</div><div class="metric" id="cashValue">₹10,00,000</div><div class="small muted">Virtual buying power</div></div>
+<div class="card"><div class="metric-label">Total P&amp;L</div><div class="metric" id="pnlValue">₹0.00</div><div class="small muted">Unrealised + realised</div></div>
+<div class="card"><div class="metric-label">Holdings</div><div class="metric" id="holdingCount">0</div><div class="small muted">Open positions</div></div>
+</section>
+<div class="columns">
+<section class="card"><div class="row between"><h2>Place a simulated trade</h2><span class="pill">BUY / SELL</span></div>
+<div class="field"><label for="symbol">Stock / NSE symbol</label><input id="symbol" list="symbols" placeholder="Search e.g. RELIANCE, TCS, INFY" autocomplete="off"><datalist id="symbols"></datalist></div>
+<div class="formgrid"><div class="field"><label for="side">Order side</label><select id="side"><option value="BUY">Buy</option><option value="SELL">Sell</option></select></div><div class="field"><label for="qty">Quantity</label><input id="qty" type="number" min="1" step="1" value="1"></div></div>
+<div class="formgrid"><div class="field"><label for="tradeDate">Simulation date</label><input id="tradeDate" type="date"></div><div class="field"><label for="tradeTime">Simulation time</label><input id="tradeTime" type="time" step="60"></div></div>
+<div class="field"><label for="manualPrice">Execution price (₹)</label><input id="manualPrice" type="number" min="0.01" step="0.01" placeholder="Auto-filled from latest quote"></div>
+<div class="row between small muted" style="margin:4px 0 12px"><span id="quoteInfo">Choose a stock to load its quote.</span><button class="secondary" id="useQuote" type="button">Use latest quote</button></div>
+<button id="tradeBtn" style="width:100%">Place paper trade</button>
+<p class="small muted">The chosen date/time labels the simulated trade. It does not recreate a historical exchange price. Use a historical price only if you enter a verified price yourself.</p>
+</section>
+<section class="card"><h2>Virtual balance settings</h2><p class="small muted">Set the starting cash to any amount whenever you want. Changing it adjusts available cash by the difference and leaves existing holdings untouched.</p>
+<div class="field"><label for="newBalance">New virtual starting balance (₹)</label><input id="newBalance" type="number" min="0" step="0.01" value="1000000"></div><button id="setBalance" style="width:100%">Update virtual balance</button>
+<div class="notice" style="margin-bottom:0">No money is deposited or withdrawn. Balance changes are recorded in your local activity history.</div>
+</section>
+</div>
+<section class="card" style="margin-top:14px"><div class="row between" style="margin-bottom:12px"><h2 style="margin:0">Portfolio holdings</h2><span class="small muted" id="lastUpdated">Prices not loaded yet</span></div><div class="tablewrap"><table><thead><tr><th>STOCK</th><th>QTY</th><th>AVG. COST</th><th>LAST PRICE</th><th>MARKET VALUE</th><th>UNREALISED P&amp;L</th></tr></thead><tbody id="holdingsBody"><tr><td colspan="6" class="empty">No holdings yet. Place a paper trade to begin.</td></tr></tbody></table></div></section>
+<section class="card" style="margin-top:14px"><div class="row between"><h2 style="margin:0">Activity & trade history</h2><div class="tabs"><button class="tab active" data-filter="all">All</button><button class="tab" data-filter="trades">Trades</button><button class="tab" data-filter="settings">Settings</button></div></div><div class="tablewrap"><table><thead><tr><th>RECORDED AT</th><th>SIMULATION TIME</th><th>TYPE</th><th>STOCK</th><th>DETAILS</th></tr></thead><tbody id="historyBody"><tr><td colspan="5" class="empty">No activity yet.</td></tr></tbody></table></div></section>
+<footer>PaperTrade is an educational simulator. Quotes may be delayed, incomplete or inaccurate. Not investment advice. All activity is simulated and stored in this browser.</footer>
+</main>
+<script>
+const STOCKS=["RELIANCE","TCS","HDFCBANK","ICICIBANK","INFY","ITC","SBIN","BHARTIARTL","LT","AXISBANK","KOTAKBANK","HINDUNILVR","BAJFINANCE","MARUTI","TATAMOTORS","SUNPHARMA","WIPRO","ADANIENT","TATASTEEL","ONGC","NTPC","POWERGRID","ASIANPAINT","TITAN","ULTRACEMCO"];
+const KEY="papertrade_demo_v1";
+const initial={startingBalance:1000000,cash:1000000,holdings:{},trades:[],activity:[],quotes:{}};
+let state=load();let filter="all";
+const $=id=>document.getElementById(id);
+const money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function load(){try{return {...structuredClone(initial),...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch{return structuredClone(initial)}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function nowLocal(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
+function log(type,stock,details,simTime=""){state.activity.unshift({recordedAt:new Date().toISOString(),simTime,type,stock,details});state.activity=state.activity.slice(0,250)}
+function holdingValue(){return Object.entries(state.holdings).reduce((a,[s,h])=>a+h.qty*(state.quotes[s]?.price||h.avg),0)}
+function totalPnl(){return Object.values(state.holdings).reduce((a,h)=>a+h.qty*((state.quotes[h.symbol]?.price||h.avg)-h.avg),0)+state.trades.reduce((a,t)=>a+(t.realised||0),0)}
+function render(){const pv=state.cash+holdingValue();$("portfolioValue").textContent=money(pv);$("cashValue").textContent=money(state.cash);const pnl=totalPnl();$("pnlValue").textContent=money(pnl);$("pnlValue").className="metric "+(pnl>=0?"positive":"negative");$("holdingCount").textContent=Object.keys(state.holdings).length;
+const rows=Object.entries(state.holdings).filter(([s,h])=>h.qty>0).map(([s,h])=>{const p=state.quotes[s]?.price||h.avg,v=p*h.qty,pl=(p-h.avg)*h.qty;return `<tr><td><strong>${esc(s)}</strong></td><td>${h.qty}</td><td>${money(h.avg)}</td><td>${money(p)}</td><td>${money(v)}</td><td class="${pl>=0?"positive":"negative"}">${money(pl)}</td></tr>`}).join("");
+$("holdingsBody").innerHTML=rows||'<tr><td colspan="6" class="empty">No holdings yet. Place a paper trade to begin.</td></tr>';
+const items=state.activity.filter(a=>filter==="all"||(filter==="trades"?["BUY","SELL"].includes(a.type):!["BUY","SELL"].includes(a.type))).slice(0,100);
+$("historyBody").innerHTML=items.map(a=>`<tr><td>${new Date(a.recordedAt).toLocaleString("en-IN")}</td><td>${a.simTime?new Date(a.simTime).toLocaleString("en-IN"):"—"}</td><td><span class="pill">${esc(a.type)}</span></td><td>${esc(a.stock||"—")}</td><td>${esc(a.details)}</td></tr>`).join("")||'<tr><td colspan="5" class="empty">No activity yet.</td></tr>';
+$("newBalance").value=state.startingBalance;save()}
+function symbol(){return $("symbol").value.trim().toUpperCase().replace(/\.NS$/,"")}
+async function getQuote(s){if(!s)return null;const cached=state.quotes[s];try{const res=await fetch("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(s+".NS")+"?range=1d&interval=1m",{cache:"no-store"});if(!res.ok)throw Error("HTTP "+res.status);const j=await res.json();const r=j.chart?.result?.[0];const p=r?.meta?.regularMarketPrice;if(!Number.isFinite(p))throw Error("No quote");const q={price:p,updatedAt:new Date().toISOString(),source:"Yahoo Finance (unofficial)",currency:"INR"};state.quotes[s]=q;save();return q}catch(e){return cached||null}}
+async function refreshQuotes(){const syms=[...new Set([...Object.keys(state.holdings),symbol()].filter(Boolean))];if(!syms.length){$("feedStatus").textContent="Waiting for a stock symbol";$("feedDot").className="dot";return}let ok=0;for(const s of syms){const q=await getQuote(s);if(q)ok++}const fresh=ok>0;$("feedStatus").textContent=fresh?"Latest available quotes · may be delayed":"Quote source unavailable";$("feedDot").className="dot "+(fresh?"ok":"bad");$("lastUpdated").textContent="Last checked "+new Date().toLocaleTimeString("en-IN");render();updateQuoteInfo()}
+function updateQuoteInfo(){const s=symbol(),q=state.quotes[s];$("quoteInfo").textContent=q?"Latest available: "+money(q.price)+" · "+new Date(q.updatedAt).toLocaleTimeString("en-IN"):"No quote loaded. You may enter a price manually."}
+$("symbols").innerHTML=STOCKS.map(s=>`<option value="${s}">`).join("");
+$("symbol").addEventListener("change",async()=>{await refreshQuotes()});
+$("refreshBtn").onclick=refreshQuotes;$("useQuote").onclick=()=>{const q=state.quotes[symbol()];if(q)$("manualPrice").value=q.price.toFixed(2);else updateQuoteInfo()};
+$("tradeBtn").onclick=()=>{const s=symbol(),side=$("side").value,qty=Number($("qty").value),price=Number($("manualPrice").value),date=$("tradeDate").value,time=$("tradeTime").value;if(!s||!qty||qty<1||!Number.isInteger(qty)||!price||price<=0||!date||!time){alert("Enter a stock, whole-number quantity, valid price and simulation date/time.");return}const sim=new Date(date+"T"+time);if(Number.isNaN(sim.getTime())){alert("Invalid simulation date/time.");return}const cost=qty*price;let h=state.holdings[s]||{symbol:s,qty:0,avg:0};let realised=0;if(side==="BUY"){if(cost>state.cash){alert("Insufficient virtual cash.");return}h.avg=(h.avg*h.qty+cost)/(h.qty+qty);h.qty+=qty;state.cash-=cost}else{if(qty>h.qty){alert("You cannot sell more shares than you hold.");return}realised=(price-h.avg)*qty;h.qty-=qty;state.cash+=cost}if(h.qty>0)state.holdings[s]=h;else delete state.holdings[s];const trade={side,symbol:s,qty,price,simTime:sim.toISOString(),recordedAt:new Date().toISOString(),realised};state.trades.unshift(trade);log(side,s,qty+" shares at "+money(price)+" · "+(side==="SELL"?"Realised P&L "+money(realised):"Buy order"),trade.simTime);save();render();$("manualPrice").value="";refreshQuotes()};
+$("setBalance").onclick=()=>{const n=Number($("newBalance").value);if(!Number.isFinite(n)||n<0){alert("Enter a valid amount greater than or equal to zero.");return}const old=state.startingBalance;state.cash+=n-old;state.startingBalance=n;log("BALANCE", "", "Virtual starting balance changed from "+money(old)+" to "+money(n));render();alert("Virtual balance updated.")};
+document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===b));render()});
+$("tradeDate").value=nowLocal().slice(0,10);$("tradeTime").value=nowLocal().slice(11,16);$("clock").textContent=new Date().toLocaleString("en-IN",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",second:"2-digit"})+" IST";setInterval(()=>$("clock").textContent=new Date().toLocaleString("en-IN",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",second:"2-digit"})+" IST",1000);
+render();refreshQuotes();setInterval(refreshQuotes,60000);
+</script></body></html>
