@@ -190,6 +190,13 @@ def process_cycle():
             if get_setting(db, "starting_cash") is None:
                 put_setting(db, "starting_cash", STARTING_CASH)
                 db.commit()
+            # Apply a changed experiment budget only before any simulated
+            # portfolio order exists; never rewrite the economics of past trades.
+            if db.scalar(select(PaperTrade.id).limit(1)) is None:
+                put_setting(db, "starting_cash", STARTING_CASH)
+                if get_setting(db, "cash") is not None:
+                    put_setting(db, "cash", STARTING_CASH)
+                db.commit()
             snaps = []
             for symbol, exchange in WATCHLIST:
                 snap = market_snapshot(symbol)
