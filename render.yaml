@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: private-paper-trader
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: STARTING_CASH
+        value: "1000000"
+      - key: OBSERVATION_DAYS
+        value: "28"
+      - key: POLL_SECONDS
+        value: "300"
+      - key: MAX_POSITIONS
+        value: "5"
+      - key: RISK_PER_TRADE
+        value: "0.01"
+      - key: RUN_WORKER
+        value: "true"
