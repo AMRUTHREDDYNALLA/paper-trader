@@ -13,7 +13,7 @@ services:
       - key: OBSERVATION_DAYS
         value: "28"
       - key: POLL_SECONDS
-        value: "300"
+        value: "86400"
       - key: MAX_POSITIONS
         value: "5"
       - key: RISK_PER_TRADE
