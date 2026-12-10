@@ -1,8 +1,8 @@
-import os, time, threading, logging
+import os, time, threading, logging, hmac, base64
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import yfinance as yf
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, Response
 from sqlalchemy import create_engine, Column, Integer, String, Float, DateTime, Boolean, Text, select, desc
 from sqlalchemy.orm import declarative_base, sessionmaker
 
@@ -83,6 +83,23 @@ WATCHLIST = [
     ("LT.BO","BSE"),("AXISBANK.BO","BSE")
 ]
 worker_lock = threading.Lock()
+worker_started = False
+
+@app.before_request
+def require_private_access():
+    password = os.getenv("APP_PASSWORD", "")
+    if not password:
+        return None
+    header = request.headers.get("Authorization", "")
+    if header.startswith("Basic "):
+        try:
+            decoded = base64.b64decode(header.split(" ",1)[1]).decode("utf-8")
+            supplied = decoded.split(":",1)[1] if ":" in decoded else ""
+            if hmac.compare_digest(supplied, password):
+                return None
+        except Exception:
+            pass
+    return Response("Authentication required", 401, {"WWW-Authenticate": 'Basic realm="Private Paper Trader"'})
 
 def now_utc():
     return datetime.now(timezone.utc)
@@ -269,7 +286,14 @@ def reset():
     process_cycle()
     return jsonify({"ok":True,"message":"Experiment reset. The 28-day observation clock starts with the next successful cycle."})
 
+def start_worker_once():
+    global worker_started
+    if os.getenv("RUN_WORKER","true").lower()=="true" and not worker_started:
+        worker_started = True
+        threading.Thread(target=worker_loop,daemon=True,name="paper-trader-worker").start()
+
+# Start under both `python app.py` and production WSGI (Gunicorn) imports.
+start_worker_once()
+
 if __name__ == "__main__":
-    if os.getenv("RUN_WORKER","true").lower()=="true":
-        threading.Thread(target=worker_loop,daemon=True).start()
     app.run(host="0.0.0.0",port=int(os.getenv("PORT","5000")))
